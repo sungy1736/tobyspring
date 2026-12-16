@@ -3,7 +3,7 @@ package tobyspring.hellospring;
 import java.io.IOException;
 import java.math.BigDecimal;
 
-public class SimpleExChangePaymentService extends PaymentService{
+public class SimpleExChangeProvider {
 
     BigDecimal getExRate(String currency) throws IOException {
         if (currency.equals("USD")) return BigDecimal.valueOf(1000);
