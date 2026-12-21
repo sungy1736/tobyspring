@@ -16,7 +16,7 @@
 - [x] 21. 싱글톤 레지스트리
 - [x] 22. DI와 디자인 패턴 (1)
 - [x] 23. DI와 디자인 패턴 (2)
-- [ ] 24. 의존성 역전 원칙(DIP)
+- [x] 24. 의존성 역전 원칙(DIP)
 
 ## 리팩터링 흐름 한눈에 보기
 
@@ -30,6 +30,7 @@
  → [7] ObjectFactory (오브젝트 생성·관계설정 전담)
  → [8] @Configuration + @Bean → 스프링 컨테이너
  → [9] 데코레이터 (CachedExRateProvider)
+ → [10] 패키지(모듈) 분리 + 인터페이스를 payment로 이동 (DIP)
 ```
 
 ---
@@ -192,5 +193,67 @@ PaymentService → CachedExRateProvider → WebApiExRateProvider
 - `Client` 실행 결과: 1초 뒤 호출은 캐시 사용, 3초가 지난 호출에서 `Cache Updated` 출력
 
 ## 24. 의존성 역전 원칙(DIP)
-- [ ] 강의 수강 후 정리
-- 키워드: 상위 모듈은 하위 모듈에 의존하면 안 되고 둘 다 추상화에 의존 / 추상화는 세부사항에 의존하지 않음 / 인터페이스 소유권, Separated Interface 패턴
+
+### 원칙
+1. 상위 수준 모듈은 하위 수준 모듈에 의존해서는 안 된다. **둘 다 추상화에 의존**해야 한다.
+2. 추상화는 세부사항에 의존해서는 안 된다. **세부사항이 추상화에 의존**해야 한다.
+
+- 상위 모듈: `PaymentService` — 결제 준비라는 핵심 비즈니스 로직 (정책)
+- 하위 모듈: `WebApiExRateProvider` 등 — 환율을 어떻게 가져오는지 (세부 구현)
+
+### 인터페이스만 도입해서는 부족하다 — 인터페이스 소유권
+클래스 단위로는 이미 `PaymentService → ExRateProvider(인터페이스)`로 추상화에 의존하고 있었지만, 모듈(패키지) 단위로 보면 문제가 남아 있었다.
+
+**변경 전** — 인터페이스가 구현체 쪽(하위 모듈)에 있다면
+```
+payment 모듈                    exrate 모듈
+┌────────────────┐            ┌──────────────────────────┐
+│ PaymentService │ ─────────▶ │ ExRateProvider (인터페이스) │
+│ Payment        │            │ WebApiExRateProvider      │
+└────────────────┘            │ CachedExRateProvider      │
+                              └──────────────────────────┘
+→ 상위 모듈(payment)이 하위 모듈(exrate)에 의존
+```
+
+**변경 후** — 인터페이스를 사용하는 쪽(상위 모듈)이 소유
+```
+payment 모듈                          earate 모듈
+┌──────────────────────────┐        ┌──────────────────────┐
+│ PaymentService           │        │ WebApiExRateProvider │
+│ Payment                  │ ◀───── │ SimpleExChangeProvider│
+│ ExRateProvider (인터페이스) │        │ CachedExRateProvider │
+└──────────────────────────┘        │ ExRateData           │
+                                    └──────────────────────┘
+→ 의존 방향이 역전: 하위 모듈(earate)이 상위 모듈(payment)의 인터페이스에 의존
+```
+
+### 실제 코드 변경
+```java
+package tobyspring.hellospring.payment;   // 인터페이스를 payment 패키지로 이동
+
+public interface ExRateProvider {
+    BigDecimal getExRate(String currency) throws IOException;
+}
+```
+```java
+package tobyspring.hellospring.earate;
+
+import tobyspring.hellospring.payment.ExRateProvider;   // 구현체가 상위 모듈을 import
+
+public class WebApiExRateProvider implements ExRateProvider { ... }
+```
+- `payment` 패키지 안의 코드는 `earate` 패키지를 **전혀 import하지 않는다**
+- 조립(어떤 구현체를 쓸지)은 최상위의 `ObjectFactory`(구성정보)가 담당
+
+| 패키지 | 클래스 | 역할 |
+|---|---|---|
+| `hellospring` | `Client`, `ObjectFactory` | 실행, 오브젝트 조립(구성정보) |
+| `hellospring.payment` | `PaymentService`, `Payment`, `ExRateProvider` | 상위 모듈 — 비즈니스 로직 + 필요한 기능의 인터페이스 |
+| `hellospring.earate` | `WebApiExRateProvider`, `SimpleExChangeProvider`, `CachedExRateProvider`, `ExRateData` | 하위 모듈 — 환율 조회 세부 구현 |
+
+### 정리
+- **Separated Interface 패턴**: 인터페이스를 구현 클래스와 분리해, 그 인터페이스를 **사용하는 클라이언트 쪽 패키지**에 둔다
+- 효과
+  - 환율 조회 방식이 바뀌거나 새 구현이 추가돼도 `payment` 모듈은 재컴파일·수정할 필요가 없다
+  - `payment` 모듈만 따로 떼어 재사용하거나 테스트하기 쉬워진다
+- DI(스프링 컨테이너)는 이렇게 역전된 의존관계를 런타임에 연결해 주는 역할
