@@ -1,6 +1,5 @@
 package tobyspring.hellospring;
 
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.BufferedReader;
@@ -11,7 +10,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.stream.Collectors;
 
-@Component
 public class WebApiExRateProvider implements ExRateProvider {
 
     @Override
@@ -25,6 +23,7 @@ public class WebApiExRateProvider implements ExRateProvider {
         ObjectMapper mapper = new ObjectMapper();
         ExRateData data = mapper.readValue(response, ExRateData.class);
 
+        System.out.println(data.rates().get("KRW"));
         return data.rates().get("KRW");
     }
 }
