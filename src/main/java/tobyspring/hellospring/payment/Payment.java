@@ -1,8 +1,6 @@
-package tobyspring.hellospring;
+package tobyspring.hellospring.payment;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class Payment {

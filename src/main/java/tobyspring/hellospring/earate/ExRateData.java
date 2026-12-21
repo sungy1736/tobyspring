@@ -1,4 +1,4 @@
-package tobyspring.hellospring;
+package tobyspring.hellospring.earate;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 

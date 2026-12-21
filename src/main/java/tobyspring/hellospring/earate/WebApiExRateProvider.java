@@ -1,5 +1,6 @@
-package tobyspring.hellospring;
+package tobyspring.hellospring.earate;
 
+import tobyspring.hellospring.payment.ExRateProvider;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.BufferedReader;

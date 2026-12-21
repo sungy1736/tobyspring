@@ -1,4 +1,6 @@
-package tobyspring.hellospring;
+package tobyspring.hellospring.earate;
+
+import tobyspring.hellospring.payment.ExRateProvider;
 
 import java.io.IOException;
 import java.math.BigDecimal;
